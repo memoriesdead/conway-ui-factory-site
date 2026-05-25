@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Conway Visualizer — Interactive Game of Life</title>
+  <meta name="description" content="Interactive Conway's Game of Life visualizer with preset patterns, speed control, and live statistics. Try it free.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0a;
+      --panel: #111111;
+      --border: #1a1a1a;
+      --ink: #e0e0e0;
+      --muted: #666666;
+      --green: #00ff88;
+      --red: #ff6b6b;
+      --cyan: #4ecdc4;
+      --blue: #4a9eff;
+      --yellow: #ffaa00;
+      --purple: #c44aff;
+      --glow: 0 0 12px rgba(0, 255, 136, 0.3);
+    }
+    html, body {
+      width: 100%; min-height: 100%; background: var(--bg); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* --- Header / Nav --- */
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px; border-bottom: 1px solid var(--border);
+      background: var(--panel); position: sticky; top: 0; z-index: 100;
+    }
+    .nav-brand { font-weight: 800; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: var(--green); text-decoration: none; }
+    .nav-links { display: flex; gap: 16px; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--green); }
+
+    /* --- Layout --- */
+    .container {
+      max-width: 1200px; margin: 0 auto; padding: 20px;
+      display: grid; grid-template-columns: 1fr 300px; gap: 20px;
+    }
+    @media (max-width: 800px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    /* --- Canvas Area --- */
+    .canvas-wrap {
+      display: flex; flex-direction: column; align-items: center;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; position: relative;
+    }
+    #life-canvas {
+      display: block; border-radius: 8px; cursor: crosshair;
+      touch-action: manipulation; max-width: 100%; height: auto;
+      box-shadow: var(--glow);
+    }
+
+    /* --- HUD --- */
+    .hud {
+      display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+      margin-bottom: 12px; width: 100%;
+    }
+    .hud-item {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 14px; font-size: 13px; font-weight: 700; display: flex; gap: 6px;
+      align-items: center;
+    }
+    .hud-item .label { color: var(--muted); font-weight: 400; }
+    .hud-item .value { color: var(--green); }
+    .hud-item .value.red { color: var(--red); }
+    .hud-item .value.cyan { color: var(--cyan); }
+    .hud-item .value.yellow { color: var(--yellow); }
+
+    /* --- Sidebar --- */
+    .sidebar {
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px;
+    }
+    .panel-title {
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;
+      color: var(--muted); margin-bottom: 12px;
+    }
+
+    /* --- Controls --- */
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .btn {
+      background: var(--bg); border: 1px solid var(--border); color: var(--ink);
+      padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .btn:hover { border-color: var(--green); color: var(--green); box-shadow: var(--glow); }
+    .btn.active { background: var(--green); color: var(--bg); border-color: var(--green); }
+    .btn.danger { border-color: var(--red); }
+    .btn.danger:hover { color: var(--red); box-shadow: 0 0 12px rgba(255, 107, 107, 0.3); }
+
+    /* --- Speed Slider --- */
+    .speed-control { margin-bottom: 12px; }
+    .speed-control label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--muted); margin-bottom: 6px;
+    }
+    .speed-control label span { color: var(--cyan); font-weight: 700; }
+    input[type="range"] {
+      width: 100%; -webkit-appearance: none; appearance: none;
+      height: 4px; background: var(--border); border-radius: 2px; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--green); cursor: pointer; box-shadow: var(--glow);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px; height: 16px; border-radius: 50%; border: none;
+      background: var(--green); cursor: pointer; box-shadow: var(--glow);
+    }
+
+    /* --- Grid Size --- */
+    .size-control { margin-bottom: 8px; }
+    .size-control label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; }
+    .size-btns { display: flex; gap: 6px; }
+    .size-btns .btn { flex: 1; text-align: center; font-size: 11px; padding: 6px 8px; }
+
+    /* --- Pattern Buttons --- */
+    .pattern-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .pattern-btn {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 8px; cursor: pointer; text-align: center; transition: all 0.15s;
+    }
+    .pattern-btn:hover { border-color: var(--green); box-shadow: var(--glow); }
+    .pattern-btn.active { border-color: var(--green); background: rgba(0,255,136,0.05); }
+    .pattern-btn .name { font-size: 12px; font-weight: 700; color: var(--ink); }
+    .pattern-btn .desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .pattern-preview { width: 40px; height: 40px; margin: 0 auto 4px; display: flex; align-items: center; justify-content: center; }
+
+    /* --- Color Select --- */
+    .color-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .color-swatch {
+      width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .color-swatch:hover, .color-swatch.active { border-color: #fff; transform: scale(1.15); }
+
+    /* --- CTA Footer --- */
+    .cta-footer {
+      text-align: center; padding: 40px 20px; border-top: 1px solid var(--border);
+      margin-top: 40px;
+    }
+    .cta-footer h2 { font-size: 28px; margin-bottom: 8px; }
+    .cta-footer p { color: var(--muted); max-width: 500px; margin: 0 auto 20px; }
+    .cta-footer a {
+      display: inline-block; padding: 14px 32px; background: var(--green); color: var(--bg);
+      font-weight: 800; text-decoration: none; border-radius: 8px; font-size: 15px;
+      letter-spacing: 0.5px; transition: all 0.15s;
+    }
+    .cta-footer a:hover { box-shadow: var(--glow); transform: translateY(-1px); }
+
+    /* --- Info Row --- */
+    .info-row { font-size: 11px; color: var(--muted); line-height: 1.6; }
+    .info-row kbd {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 3px;
+      padding: 1px 5px; font-size: 10px; font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <a href="./index.html" class="nav-brand">Conway UI Factory</a>
+    <div class="nav-links">
+      <a href="./demo.html">Demo</a>
+      <a href="./pricing.html">Pricing</a>
+      <a href="./index.html#pilot">Join Pilot</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Canvas Area -->
+    <div class="canvas-wrap">
+      <div class="hud">
+        <div class="hud-item"><span class="label">Step</span><span class="value" id="hud-step">0</span></div>
+        <div class="hud-item"><span class="label">Alive</span><span class="value cyan" id="hud-alive">0</span></div>
+        <div class="hud-item"><span class="label">Born</span><span class="value" id="hud-born">0</span></div>
+        <div class="hud-item"><span class="label">Died</span><span class="value red" id="hud-died">0</span></div>
+        <div class="hud-item"><span class="label">Density</span><span class="value yellow" id="hud-density">0%</span></div>
+      </div>
+      <canvas id="life-canvas"></canvas>
+      <div class="controls" style="margin-top: 12px;">
+        <button class="btn active" id="btn-play" onclick="togglePlay()">Play</button>
+        <button class="btn" onclick="stepOnce()">Step</button>
+        <button class="btn" onclick="randomize()">Random</button>
+        <button class="btn danger" onclick="clearGrid()">Clear</button>
+      </div>
+      <div class="info-row">
+        <kbd>Click</kbd> to toggle cells &middot; <kbd>Drag</kbd> to draw &middot; <kbd>Shift+Drag</kbd> to erase &middot; Right sidebar for patterns &amp; speed
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <!-- Speed -->
+      <div class="panel">
+        <div class="panel-title">Speed Control</div>
+        <div class="speed-control">
+          <label>Interval <span id="speed-label">100ms</span></label>
+          <input type="range" id="speed-slider" min="10" max="500" value="100" step="10"
+                 oninput="updateSpeed(this.value)">
+        </div>
+      </div>
+
+      <!-- Grid Size -->
+      <div class="panel">
+        <div class="panel-title">Grid Size</div>
+        <div class="size-control">
+          <div class="size-btns">
+            <button class="btn" onclick="setGridSize(30)">30</button>
+            <button class="btn active" id="size-50" onclick="setGridSize(50)">50</button>
+            <button class="btn" onclick="setGridSize(80)">80</button>
+            <button class="btn" onclick="setGridSize(100)">100</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Color -->
+      <div class="panel">
+        <div class="panel-title">Cell Color</div>
+        <div class="color-row">
+          <div class="color-swatch active" style="background:#00ff88" onclick="setColor('#00ff88', this)"></div>
+          <div class="color-swatch" style="background:#4ecdc4" onclick="setColor('#4ecdc4', this)"></div>
+          <div class="color-swatch" style="background:#4a9eff" onclick="setColor('#4a9eff', this)"></div>
+          <div class="color-swatch" style="background:#c44aff" onclick="setColor('#c44aff', this)"></div>
+          <div class="color-swatch" style="background:#ff6b6b" onclick="setColor('#ff6b6b', this)"></div>
+          <div class="color-swatch" style="background:#ffaa00" onclick="setColor('#ffaa00', this)"></div>
+        </div>
+      </div>
+
+      <!-- Presets -->
+      <div class="panel">
+        <div class="panel-title">Preset Patterns</div>
+        <div class="pattern-grid" id="pattern-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="cta-footer">
+    <h2>This is just one template.</h2>
+    <p>Conway UI Factory generates 10 unique template types &mdash; clickers, puzzles, arcades, dashboards, and more &mdash; all driven by cellular automata.</p>
+    <a href="./pricing.html">See Pricing &amp; Start Free</a>
+  </section>
+
+<script>
+// ==========================================================================
+// Conway Visualizer — Full interactive Game of Life
+// ==========================================================================
+
+const canvas = document.getElementById('life-canvas');
+const ctx = canvas.getContext('2d');
+
+// --- State ---
+let W = 50, H = 50;
+let grid, nextGrid;
+let cellSize;
+let running = true;
+let interval = 100;
+let step = 0;
+let born = 0, died = 0;
+let cellColor = '#00ff88';
+let selectedPattern = null;
+let drawing = false;
+let drawMode = 1; // 1 = draw, 0 = erase
+
+// --- Patterns ---
+const PATTERNS = {
+  glider: {
+    name: 'Glider', desc: '5 cells, moves',
+    cells: [[0,1],[1,2],[2,0],[2,1],[2,2]],
+    color: '#00ff88'
+  },
+  blinker: {
+    name: 'Blinker', desc: 'Oscillator, period 2',
+    cells: [[0,0],[0,1],[0,2]],
+    color: '#4ecdc4'
+  },
+  block: {
+    name: 'Block', desc: 'Still life, 4 cells',
+    cells: [[0,0],[0,1],[1,0],[1,1]],
+    color: '#ffaa00'
+  },
+  toad: {
+    name: 'Toad', desc: 'Oscillator, period 2',
+    cells: [[0,1],[0,2],[0,3],[1,0],[1,1],[1,2]],
+    color: '#4a9eff'
+  },
+  beacon: {
+    name: 'Beacon', desc: 'Oscillator, period 2',
+    cells: [[0,0],[0,1],[1,0],[1,1],[2,2],[2,3],[3,2],[3,3]],
+    color: '#c44aff'
+  },
+  rpentomino: {
+    name: 'R-Pentomino', desc: 'Chaotic, 1103 gens',
+    cells: [[0,1],[0,2],[1,0],[1,1],[2,1]],
+    color: '#ff6b6b'
+  },
+  lwss: {
+    name: 'LWSS', desc: 'Lightweight spaceship',
+    cells: [[0,1],[0,4],[1,0],[2,0],[2,4],[3,0],[3,1],[3,2],[3,3]],
+    color: '#4ecdc4'
+  },
+  pulsar: {
+    name: 'Pulsar', desc: 'Oscillator, period 3',
+    cells: [
+      [0,2],[0,3],[0,4],[0,8],[0,9],[0,10],
+      [2,0],[2,5],[2,7],[2,12],
+      [3,0],[3,5],[3,7],[3,12],
+      [4,0],[4,5],[4,7],[4,12],
+      [5,2],[5,3],[5,4],[5,8],[5,9],[5,10],
+      [7,2],[7,3],[7,4],[7,8],[7,9],[7,10],
+      [8,0],[8,5],[8,7],[8,12],
+      [9,0],[9,5],[9,7],[9,12],
+      [10,0],[10,5],[10,7],[10,12],
+      [12,2],[12,3],[12,4],[12,8],[12,9],[12,10],
+    ],
+    color: '#ffaa00'
+  },
+  gosper: {
+    name: 'Gosper Gun', desc: 'Infinite growth',
+    cells: [
+      [0,24],
+      [1,22],[1,24],
+      [2,12],[2,13],[2,20],[2,21],[2,34],[2,35],
+      [3,11],[3,15],[3,20],[3,21],[3,34],[3,35],
+      [4,0],[4,1],[4,10],[4,16],[4,20],[4,21],
+      [5,0],[5,1],[5,10],[5,14],[5,16],[5,17],[5,22],[5,24],
+      [6,10],[6,16],[6,24],
+      [7,11],[7,15],
+      [8,12],[8,13],
+    ],
+    color: '#00ff88'
+  },
+};
+
+// --- Init ---
+function initGrid(w, h) {
+  W = w; H = h;
+  grid = new Uint8Array(W * H);
+  nextGrid = new Uint8Array(W * H);
+  resizeCanvas();
+}
+
+function resizeCanvas() {
+  const wrap = canvas.parentElement;
+  const maxW = Math.min(wrap.clientWidth - 32, 600);
+  cellSize = Math.floor(maxW / W);
+  canvas.width = W * cellSize;
+  canvas.height = H * cellSize;
+}
+
+// --- Conway Step ---
+function conwayStep() {
+  let b = 0, d = 0;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const ny = (y + dy + H) % H;
+          const nx = (x + dx + W) % W;
+          n += grid[ny * W + nx];
+        }
+      }
+      const i = y * W + x;
+      if (grid[i] === 1) {
+        nextGrid[i] = (n === 2 || n === 3) ? 1 : 0;
+        if (!nextGrid[i]) d++;
+      } else {
+        nextGrid[i] = n === 3 ? 1 : 0;
+        if (nextGrid[i]) b++;
+      }
+    }
+  }
+  // Swap
+  const tmp = grid;
+  grid = nextGrid;
+  nextGrid = tmp;
+  step++;
+  born = b;
+  died = d;
+}
+
+// --- Draw ---
+function draw() {
+  ctx.fillStyle = '#0a0a0a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Grid lines (subtle)
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 0.5;
+  if (cellSize >= 6) {
+    for (let x = 0; x <= W; x++) {
+      ctx.beginPath(); ctx.moveTo(x * cellSize, 0); ctx.lineTo(x * cellSize, H * cellSize); ctx.stroke();
+    }
+    for (let y = 0; y <= H; y++) {
+      ctx.beginPath(); ctx.moveTo(0, y * cellSize); ctx.lineTo(W * cellSize, y * cellSize); ctx.stroke();
+    }
+  }
+
+  // Cells
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (grid[y * W + x]) {
+        ctx.fillStyle = cellColor;
+        ctx.globalAlpha = 0.7;
+        const pad = cellSize >= 6 ? 1 : 0;
+        ctx.fillRect(x * cellSize + pad, y * cellSize + pad, cellSize - pad * 2, cellSize - pad * 2);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // HUD
+  let alive = 0;
+  for (let i = 0; i < W * H; i++) if (grid[i]) alive++;
+  document.getElementById('hud-step').textContent = step;
+  document.getElementById('hud-alive').textContent = alive;
+  document.getElementById('hud-born').textContent = born;
+  document.getElementById('hud-died').textContent = died;
+  document.getElementById('hud-density').textContent = ((alive / (W * H)) * 100).toFixed(1) + '%';
+}
+
+// --- Interaction ---
+function getCell(e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.floor((e.clientX - rect.left) / cellSize);
+  const y = Math.floor((e.clientY - rect.top) / cellSize);
+  return { x: Math.max(0, Math.min(W - 1, x)), y: Math.max(0, Math.min(H - 1, y)) };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  drawing = true;
+  const { x, y } = getCell(e);
+
+  if (selectedPattern) {
+    placePattern(selectedPattern, x, y);
+    draw();
+    return;
+  }
+
+  drawMode = e.shiftKey ? 0 : (grid[y * W + x] ? 0 : 1);
+  grid[y * W + x] = drawMode;
+  draw();
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!drawing || selectedPattern) return;
+  const { x, y } = getCell(e);
+  grid[y * W + x] = drawMode;
+  draw();
+});
+
+canvas.addEventListener('pointerup', () => { drawing = false; });
+canvas.addEventListener('pointerleave', () => { drawing = false; });
+
+// --- Pattern Placement ---
+function placePattern(patternKey, cx, cy) {
+  const pattern = PATTERNS[patternKey];
+  if (!pattern) return;
+  for (const [dy, dx] of pattern.cells) {
+    const y = (cy + dy + H) % H;
+    const x = (cx + dx + W) % W;
+    grid[y * W + x] = 1;
+  }
+}
+
+// --- Controls ---
+function togglePlay() {
+  running = !running;
+  const btn = document.getElementById('btn-play');
+  btn.textContent = running ? 'Pause' : 'Play';
+  btn.classList.toggle('active', running);
+}
+
+function stepOnce() {
+  conwayStep();
+  draw();
+}
+
+function randomize() {
+  const density = 0.3;
+  for (let i = 0; i < W * H; i++) grid[i] = Math.random() < density ? 1 : 0;
+  step = 0;
+  draw();
+}
+
+function clearGrid() {
+  for (let i = 0; i < W * H; i++) grid[i] = 0;
+  step = 0;
+  born = 0; died = 0;
+  draw();
+}
+
+function updateSpeed(val) {
+  interval = parseInt(val);
+  document.getElementById('speed-label').textContent = val + 'ms';
+}
+
+function setGridSize(size) {
+  // Update active state
+  document.querySelectorAll('.size-btns .btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  initGrid(size, size);
+  randomize();
+}
+
+function setColor(color, el) {
+  cellColor = color;
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// --- Pattern UI ---
+function buildPatternUI() {
+  const grid = document.getElementById('pattern-grid');
+  grid.innerHTML = '';
+  for (const [key, p] of Object.entries(PATTERNS)) {
+    const btn = document.createElement('div');
+    btn.className = 'pattern-btn';
+    btn.innerHTML = `<div class="name">${p.name}</div><div class="desc">${p.desc}</div>`;
+    btn.onclick = () => {
+      document.querySelectorAll('.pattern-btn').forEach(b => b.classList.remove('active'));
+      if (selectedPattern === key) {
+        selectedPattern = null;
+        canvas.style.cursor = 'crosshair';
+      } else {
+        btn.classList.add('active');
+        selectedPattern = key;
+        canvas.style.cursor = 'copy';
+      }
+    };
+    grid.appendChild(btn);
+  }
+}
+
+// --- Main Loop ---
+let lastTime = 0;
+function loop(time) {
+  if (running && time - lastTime >= interval) {
+    conwayStep();
+    lastTime = time;
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// --- Window Resize ---
+window.addEventListener('resize', () => {
+  resizeCanvas();
+  draw();
+});
+
+// --- Init ---
+initGrid(50, 50);
+randomize();
+buildPatternUI();
+requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>

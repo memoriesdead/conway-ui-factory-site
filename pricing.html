@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pricing — Conway UI Factory</title>
+  <meta name="description" content="Simple, transparent pricing for Conway UI Factory. Start free, scale when you're ready.">
+  <style>
+    :root {
+      --ink: #12151c; --muted: #596273; --line: #d9deea; --panel: #f7f8fb;
+      --accent: #0f766e; --accent-light: #14b8a6; --dark: #0a0a0a;
+      --glow: 0 0 20px rgba(15, 118, 110, 0.2);
+      --pro-glow: 0 0 30px rgba(15, 118, 110, 0.25);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.6 system-ui, -apple-system, Segoe UI, sans-serif; color: var(--ink); background: #fff; }
+    a { color: var(--accent); }
+
+    /* --- Nav --- */
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      max-width: 1100px; margin: 0 auto; padding: 16px 24px;
+    }
+    .nav-brand { font-weight: 800; font-size: 15px; letter-spacing: 1px; color: var(--accent); text-decoration: none; }
+    .nav-links { display: flex; gap: 20px; align-items: center; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-links .nav-cta {
+      background: var(--accent); color: #fff; padding: 8px 18px; border-radius: 6px;
+      font-weight: 700; font-size: 13px; transition: all 0.2s;
+    }
+    .nav-links .nav-cta:hover { background: var(--accent-light); box-shadow: var(--glow); }
+
+    /* --- Header --- */
+    .pricing-header {
+      text-align: center; padding: 60px 24px 40px; max-width: 700px; margin: 0 auto;
+    }
+    .pricing-header h1 {
+      font-size: clamp(32px, 5vw, 48px); line-height: 1.1; margin: 0 0 12px;
+    }
+    .pricing-header p { color: var(--muted); font-size: 18px; margin: 0; }
+
+    /* --- Toggle --- */
+    .billing-toggle {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      margin: 32px auto 0;
+    }
+    .billing-toggle span { font-size: 14px; font-weight: 600; color: var(--muted); }
+    .billing-toggle span.active { color: var(--ink); }
+    .toggle-track {
+      width: 48px; height: 26px; background: var(--line); border-radius: 13px;
+      cursor: pointer; position: relative; transition: background 0.2s;
+    }
+    .toggle-track.on { background: var(--accent); }
+    .toggle-knob {
+      width: 20px; height: 20px; background: #fff; border-radius: 50%;
+      position: absolute; top: 3px; left: 3px; transition: left 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    .toggle-track.on .toggle-knob { left: 25px; }
+    .save-badge {
+      font-size: 11px; font-weight: 700; color: var(--accent); background: #f0fdf9;
+      border: 1px solid #99f6e4; border-radius: 4px; padding: 2px 8px;
+    }
+
+    /* --- Pricing Cards --- */
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+      max-width: 1000px; margin: 40px auto 0; padding: 0 24px;
+      align-items: start;
+    }
+    @media (max-width: 800px) { .pricing-grid { grid-template-columns: 1fr; max-width: 400px; } }
+
+    .pricing-card {
+      background: #fff; border: 1px solid var(--line); border-radius: 16px;
+      padding: 32px 24px; position: relative; transition: all 0.2s;
+    }
+    .pricing-card:hover { box-shadow: var(--glow); }
+    .pricing-card.featured {
+      border-color: var(--accent); box-shadow: var(--pro-glow);
+      transform: scale(1.02);
+    }
+    .pricing-card.featured:hover { box-shadow: 0 0 40px rgba(15, 118, 110, 0.3); }
+    .popular-badge {
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      background: var(--accent); color: #fff; font-size: 11px; font-weight: 800;
+      padding: 4px 16px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .plan-name {
+      font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;
+      color: var(--muted); margin: 0 0 8px;
+    }
+    .pricing-card.featured .plan-name { color: var(--accent); }
+    .plan-price {
+      font-size: 48px; font-weight: 900; line-height: 1; margin: 0 0 4px;
+    }
+    .plan-price .currency { font-size: 24px; font-weight: 700; vertical-align: top; line-height: 1.8; }
+    .plan-price .period { font-size: 16px; font-weight: 400; color: var(--muted); }
+    .plan-desc { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+
+    .plan-features { list-style: none; padding: 0; margin: 0 0 28px; }
+    .plan-features li {
+      padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--panel);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .plan-features li:last-child { border-bottom: none; }
+    .plan-features .check {
+      width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-size: 11px; flex-shrink: 0;
+    }
+    .check.yes { background: #f0fdf9; color: var(--accent); }
+    .check.no { background: #fef2f2; color: #b91c1c; }
+
+    .plan-btn {
+      display: block; width: 100%; padding: 14px; border: 0; border-radius: 8px;
+      font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+      text-align: center; text-decoration: none; transition: all 0.2s;
+    }
+    .plan-btn.primary { background: var(--accent); color: #fff; }
+    .plan-btn.primary:hover { background: var(--accent-light); box-shadow: var(--glow); }
+    .plan-btn.secondary {
+      background: transparent; color: var(--ink); border: 2px solid var(--line);
+    }
+    .plan-btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* --- Comparison Table --- */
+    .comparison {
+      max-width: 900px; margin: 60px auto 0; padding: 0 24px 60px;
+    }
+    .comparison h2 { text-align: center; font-size: 28px; margin: 0 0 32px; }
+    .comparison table {
+      width: 100%; border-collapse: collapse; font-size: 14px;
+    }
+    .comparison thead th {
+      text-align: left; padding: 12px 16px; border-bottom: 2px solid var(--line);
+      font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted);
+    }
+    .comparison thead th:not(:first-child) { text-align: center; }
+    .comparison tbody td {
+      padding: 12px 16px; border-bottom: 1px solid var(--panel);
+    }
+    .comparison tbody td:not(:first-child) { text-align: center; }
+    .comparison tbody tr:hover { background: var(--panel); }
+    .comparison .cat-row td {
+      font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--accent); padding-top: 20px; border-bottom: 1px solid var(--line);
+    }
+
+    /* --- FAQ --- */
+    .faq {
+      max-width: 700px; margin: 0 auto; padding: 60px 24px;
+    }
+    .faq h2 { text-align: center; font-size: 28px; margin: 0 0 32px; }
+    .faq-item {
+      border-bottom: 1px solid var(--line); padding: 20px 0;
+    }
+    .faq-item h3 { font-size: 16px; margin: 0 0 8px; cursor: pointer; }
+    .faq-item p { color: var(--muted); font-size: 14px; margin: 0; }
+
+    /* --- CTA --- */
+    .pricing-cta {
+      text-align: center; background: var(--panel); border-top: 1px solid var(--line);
+      padding: 60px 24px;
+    }
+    .pricing-cta h2 { font-size: 28px; margin: 0 0 8px; }
+    .pricing-cta p { color: var(--muted); margin: 0 0 24px; }
+    .pricing-cta a {
+      display: inline-block; padding: 14px 32px; background: var(--accent); color: #fff;
+      text-decoration: none; font-weight: 700; border-radius: 8px; font-size: 15px;
+      transition: all 0.2s;
+    }
+    .pricing-cta a:hover { background: var(--accent-light); box-shadow: var(--glow); }
+
+    /* --- Footer --- */
+    footer {
+      border-top: 1px solid var(--line); padding: 32px 24px;
+      text-align: center; font-size: 13px; color: var(--muted);
+    }
+    footer a { color: var(--muted); }
+    footer a:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <a href="./index.html" class="nav-brand">CONWAY UI FACTORY</a>
+    <div class="nav-links">
+      <a href="./demo.html">Live Demo</a>
+      <a href="./pricing.html">Pricing</a>
+      <a href="./index.html#pilot" class="nav-cta">Start Free</a>
+    </div>
+  </nav>
+
+  <!-- Header -->
+  <div class="pricing-header">
+    <h1>Simple, transparent pricing</h1>
+    <p>Start free with 100 generations. Upgrade when your arcade portal takes off.</p>
+    <div class="billing-toggle">
+      <span class="active" id="label-monthly">Monthly</span>
+      <div class="toggle-track" id="billing-toggle" onclick="toggleBilling()">
+        <div class="toggle-knob"></div>
+      </div>
+      <span id="label-annual">Annual</span>
+      <span class="save-badge">Save 20%</span>
+    </div>
+  </div>
+
+  <!-- Pricing Cards -->
+  <div class="pricing-grid">
+    <!-- Free -->
+    <div class="pricing-card">
+      <div class="plan-name">Free</div>
+      <div class="plan-price">$0</div>
+      <div class="plan-desc">Perfect for trying the factory and exploring generated games.</div>
+      <ul class="plan-features">
+        <li><span class="check yes">&#x2713;</span> 100 game generations</li>
+        <li><span class="check yes">&#x2713;</span> 3 basic templates (clicker, sim, arcade)</li>
+        <li><span class="check yes">&#x2713;</span> Conway visualizer demo</li>
+        <li><span class="check yes">&#x2713;</span> Single HTML file exports</li>
+        <li><span class="check yes">&#x2713;</span> Mobile-first design</li>
+        <li><span class="check no">&#x2717;</span> AI evolution &amp; improvement</li>
+        <li><span class="check no">&#x2717;</span> API access</li>
+        <li><span class="check no">&#x2717;</span> Custom branding</li>
+      </ul>
+      <a href="./index.html#pilot" class="plan-btn secondary">Start Free</a>
+    </div>
+
+    <!-- Pro -->
+    <div class="pricing-card featured">
+      <div class="popular-badge">Most Popular</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-price"><span class="currency">$</span><span id="pro-price">9</span><span class="period">/mo</span></div>
+      <div class="plan-desc">Unlimited generation, all templates, and API access for your portal.</div>
+      <ul class="plan-features">
+        <li><span class="check yes">&#x2713;</span> Unlimited game generations</li>
+        <li><span class="check yes">&#x2713;</span> All 10 templates</li>
+        <li><span class="check yes">&#x2713;</span> AI evolution &amp; improvement</li>
+        <li><span class="check yes">&#x2713;</span> Export as HTML files</li>
+        <li><span class="check yes">&#x2713;</span> REST API access</li>
+        <li><span class="check yes">&#x2713;</span> Game scoring &amp; analytics</li>
+        <li><span class="check yes">&#x2713;</span> Pattern library (glider, pulsar, etc.)</li>
+        <li><span class="check no">&#x2717;</span> Custom patterns</li>
+        <li><span class="check no">&#x2717;</span> Team features</li>
+      </ul>
+      <a href="./index.html#pilot" class="plan-btn primary">Start Pro Trial</a>
+    </div>
+
+    <!-- Enterprise -->
+    <div class="pricing-card">
+      <div class="plan-name">Enterprise</div>
+      <div class="plan-price"><span class="currency">$</span><span id="ent-price">49</span><span class="period">/mo</span></div>
+      <div class="plan-desc">Full control for teams building game portals at scale.</div>
+      <ul class="plan-features">
+        <li><span class="check yes">&#x2713;</span> Everything in Pro</li>
+        <li><span class="check yes">&#x2713;</span> Custom pattern definitions</li>
+        <li><span class="check yes">&#x2713;</span> Custom template creation</li>
+        <li><span class="check yes">&#x2713;</span> Team collaboration (5 seats)</li>
+        <li><span class="check yes">&#x2713;</span> White-label branding</li>
+        <li><span class="check yes">&#x2713;</span> Priority support</li>
+        <li><span class="check yes">&#x2713;</span> SLA guarantee</li>
+        <li><span class="check yes">&#x2713;</span> Custom grid dimensions</li>
+      </ul>
+      <a href="./index.html#pilot" class="plan-btn secondary">Contact Sales</a>
+    </div>
+  </div>
+
+  <!-- Feature Comparison -->
+  <div class="comparison">
+    <h2>Feature comparison</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Free</th>
+          <th>Pro</th>
+          <th>Enterprise</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="cat-row"><td colspan="4">Generation</td></tr>
+        <tr><td>Game generations</td><td>100</td><td>Unlimited</td><td>Unlimited</td></tr>
+        <tr><td>Templates</td><td>3</td><td>10</td><td>10 + Custom</td></tr>
+        <tr><td>Conway grid size</td><td>20x20</td><td>50x50</td><td>Custom</td></tr>
+        <tr><td>AI code generation</td><td>&#x2713;</td><td>&#x2713;</td><td>&#x2713;</td></tr>
+
+        <tr class="cat-row"><td colspan="4">Evolution</td></tr>
+        <tr><td>Auto-scoring</td><td>&#x2713;</td><td>&#x2713;</td><td>&#x2713;</td></tr>
+        <tr><td>AI evolution</td><td>&#x2717;</td><td>&#x2713;</td><td>&#x2713;</td></tr>
+        <tr><td>Prune &amp; seed cycle</td><td>&#x2717;</td><td>&#x2713;</td><td>&#x2713;</td></tr>
+        <tr><td>Conway pattern seeding</td><td>Basic</td><td>All patterns</td><td>Custom patterns</td></tr>
+
+        <tr class="cat-row"><td colspan="4">Access &amp; Export</td></tr>
+        <tr><td>HTML file export</td><td>&#x2713;</td><td>&#x2713;</td><td>&#x2713;</td></tr>
+        <tr><td>REST API</td><td>&#x2717;</td><td>&#x2713;</td><td>&#x2713;</td></tr>
+        <tr><td>Webhooks</td><td>&#x2717;</td><td>&#x2717;</td><td>&#x2713;</td></tr>
+
+        <tr class="cat-row"><td colspan="4">Support</td></tr>
+        <tr><td>Community</td><td>&#x2713;</td><td>&#x2713;</td><td>&#x2713;</td></tr>
+        <tr><td>Email support</td><td>&#x2717;</td><td>&#x2713;</td><td>&#x2713;</td></tr>
+        <tr><td>Priority support</td><td>&#x2717;</td><td>&#x2717;</td><td>&#x2713;</td></tr>
+        <tr><td>SLA guarantee</td><td>&#x2717;</td><td>&#x2717;</td><td>99.9%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- FAQ -->
+  <div class="faq">
+    <h2>Frequently asked questions</h2>
+
+    <div class="faq-item">
+      <h3>What counts as a "game generation"?</h3>
+      <p>Each time the Conway grid births a new cell and the factory generates an HTML game file, that's one generation. Evolutions of existing games don't count &mdash; only new births.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>Can I host the games on my own domain?</h3>
+      <p>Yes. Every game is a standalone HTML file. Download them and host anywhere &mdash; Netlify, Vercel, GitHub Pages, your own server. Pro and Enterprise plans include bulk export.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>What's the difference between templates and custom patterns?</h3>
+      <p>Templates are game archetypes (clicker, puzzle, arcade, etc.). Conway patterns are the cellular automata shapes seeded into the grid (glider, pulsar, etc.). Enterprise lets you define both.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>How does the API work?</h3>
+      <p>Pro and Enterprise plans get a REST API that lets you trigger generations, query grid state, fetch game files, and subscribe to events programmatically.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>Can I cancel anytime?</h3>
+      <p>Yes. No contracts, no cancellation fees. Downgrade to Free and keep your exported games.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>Do you support crypto payments?</h3>
+      <p>Yes. We support USDC payments via our crypto checkout. See the <a href="./payments/crypto-checkout.html">crypto checkout page</a> for details.</p>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <section class="pricing-cta">
+    <h2>Start generating games today</h2>
+    <p>100 free generations. No credit card required. Cancel anytime.</p>
+    <a href="./index.html#pilot">Create Free Account</a>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>Conway UI Factory &mdash; Built by the 24/7 Startup Harness &middot; <a href="./demo.html">Demo</a> &middot; <a href="./pricing.html">Pricing</a> &middot; <a href="./index.html">Home</a></p>
+  </footer>
+
+<script>
+// ==========================================================================
+// Billing toggle (monthly / annual)
+// ==========================================================================
+var isAnnual = false;
+var proMonthly = 9, proAnnual = 7;
+var entMonthly = 49, entAnnual = 39;
+
+function toggleBilling() {
+  isAnnual = !isAnnual;
+  var toggle = document.getElementById('billing-toggle');
+  var labelM = document.getElementById('label-monthly');
+  var labelA = document.getElementById('label-annual');
+
+  toggle.classList.toggle('on', isAnnual);
+  labelM.classList.toggle('active', !isAnnual);
+  labelA.classList.toggle('active', isAnnual);
+
+  document.getElementById('pro-price').textContent = isAnnual ? proAnnual : proMonthly;
+  document.getElementById('ent-price').textContent = isAnnual ? entAnnual : entMonthly;
+}
+</script>
+
+</body>
+</html>
